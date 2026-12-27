@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; connect-src https://yyfmwtcajkyfqlhbeonf.supabase.co; img-src 'self' blob: data: https://yyfmwtcajkyfqlhbeonf.supabase.co; media-src https://yyfmwtcajkyfqlhbeonf.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <title>Post queue</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="sign-in" hidden>
+    <h1>Post queue</h1>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <p role="alert" hidden></p>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+
+  <div class="layout" hidden>
+    <section class="compose" aria-labelledby="compose-title">
+      <h1 id="compose-title">Post queue</h1>
+      <form id="composer">
+        <label for="draft">New post</label>
+        <textarea id="draft" rows="5" aria-describedby="split-hint" placeholder="Type a rough thought. Typos are fine."></textarea>
+        <div class="count-row">
+          <span id="split-hint">--- on its own line starts another post</span>
+          <output id="draft-count" class="count" for="draft"></output>
+        </div>
+        <div id="draft-media" class="attach"></div>
+        <label class="check"><input type="checkbox" id="auto-image" checked> Create an image if I don’t attach one</label>
+        <div id="draft-tone" class="tone-slot"></div>
+        <label for="planned">Post at <span class="optional">(optional)</span></label>
+        <input id="planned" type="datetime-local">
+        <button class="primary" type="submit" id="write">Write drafts</button>
+        <button type="button" id="add">Add to queue as it is</button>
+      </form>
+      <details id="voice">
+        <summary>Your writing style</summary>
+        <form>
+          <label for="samples">Posts that sound like you, or like you want to sound</label>
+          <textarea id="samples" rows="7"></textarea>
+          <button type="submit">Save style</button>
+        </form>
+      </details>
+      <button type="button" class="quiet" id="sign-out">Sign out</button>
+    </section>
+
+    <main>
+      <div class="tabs" role="group" aria-label="Show">
+        <button type="button" id="show-write">Write</button>
+        <button type="button" data-view="idea">Drafts <span class="tally"></span></button>
+        <button type="button" data-view="queued">Queue <span class="tally"></span></button>
+        <button type="button" data-view="posted">Posted <span class="tally"></span></button>
+      </div>
+      <p id="laptop" role="status" hidden></p>
+      <p id="problem" role="alert" hidden></p>
+      <ol id="list"></ol>
+      <p id="empty" hidden></p>
+    </main>
+  </div>
+
+  <div id="toast" role="status"><span></span><button type="button" hidden></button></div>
+
+  <template id="card">
+    <li class="card">
+      <p class="flag"></p>
+      <p class="text"></p>
+      <ul class="media"></ul>
+      <div class="foot">
+        <button type="button" class="copy" data-act="copy">Copy text</button>
+        <button type="button" data-act="posted">Mark posted</button>
+        <button type="button" data-act="queue">Back to queue</button>
+        <button type="button" class="quiet" data-act="rewrite">Rewrite</button>
+        <button type="button" class="quiet" data-act="new-image">New image</button>
+        <button type="button" class="quiet" data-act="edit">Edit</button>
+        <button type="button" class="quiet" data-act="delete">Delete</button>
+        <span class="count"></span>
+        <span class="order">
+          <button type="button" class="quiet" data-act="top" aria-label="Move to top" title="Move to top">⤒</button>
+          <button type="button" class="quiet" data-act="up" aria-label="Move up" title="Move up">↑</button>
+          <button type="button" class="quiet" data-act="down" aria-label="Move down" title="Move down">↓</button>
+        </span>
+      </div>
+      <p class="state failed" hidden></p>
+      <div class="again-slot"></div>
+    </li>
+  </template>
+
+  <template id="idea">
+    <li class="card idea">
+      <p class="flag">You wrote</p>
+      <p class="source"></p>
+      <ul class="media"></ul>
+      <p class="state"></p>
+      <ol class="versions"></ol>
+      <div class="again-slot"></div>
+      <div class="foot">
+        <button type="button" class="quiet" data-act="keep">Keep my words</button>
+        <button type="button" class="quiet" data-act="delete">Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <template id="tone">
+    <label>Tone <span class="optional">(optional)</span>
+      <input type="text" data-field="tone" maxlength="200" placeholder="Type any tone, or pick below"></label>
+    <div class="tones" role="group" aria-label="Tone ideas"></div>
+  </template>
+
+  <template id="again">
+    <form class="again">
+      <div class="tone-slot"></div>
+      <label><span class="ask">What’s wrong with these?</span> <span class="optional">(optional)</span>
+        <input type="text" data-field="note" maxlength="500" placeholder="Too formal, wrong point, not funny…"></label>
+      <div class="foot">
+        <button type="submit">Write 3 new ones</button>
+        <button type="button" class="quiet" data-act="cancel-rewrite">Cancel</button>
+      </div>
+    </form>
+  </template>
+
+  <template id="version">
+    <li>
+      <p class="text"></p>
+      <div class="foot">
+        <button type="button" class="use" data-act="use">Use this</button>
+        <span class="count"></span>
+      </div>
+    </li>
+  </template>
+
+  <template id="editor">
+    <li class="card">
+      <form>
+        <textarea rows="6" aria-label="Post text"></textarea>
+        <div class="count-row"><label>Post at <input type="datetime-local"></label><output class="count"></output></div>
+        <div class="attach"></div>
+        <div class="foot">
+          <button class="primary" type="submit">Save</button>
+          <button type="button" class="quiet" data-act="cancel">Cancel</button>
+        </div>
+      </form>
+    </li>
+  </template>
+
+  <template id="attach">
+    <ul class="media"></ul>
+    <button type="button" class="attach-button">Attach images or video</button>
+    <input type="file" multiple hidden accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime">
+    <p class="attach-problem" role="alert" hidden></p>
+  </template>
+
+  <script src="supabase.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
