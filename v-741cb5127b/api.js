@@ -10,7 +10,8 @@ function unwrap({ data, error }) {
   }
   throw new Error(error.message);
 }
-const call = async (name, args) => unwrap(await client.rpc(name, args));
+export const call = async (name, args) => unwrap(await client.rpc(name, args));
+export const from = async (table, query) => unwrap(await query(client.from(table)));
 
 export const signedIn = async () => Boolean((await client.auth.getSession()).data.session);
 // There is one account, and the key is its password. Supabase checks it, so it is not in this code.
@@ -65,6 +66,9 @@ export const updatePost = (post, changes) => call('update_post', { post, changes
 export const rewritePost = (post, { note, tone }) => call('rewrite_post', { post, note, tone });
 export const requestPicture = (post, note) => call('request_picture', { post, note });
 export const reorderPosts = (ids) => call('reorder_posts', { ids });
+
+export const getSetting = async (key) => unwrap(await client.from('settings').select('value').eq('key', key).maybeSingle())?.value;
+export const setSetting = async (key, value) => unwrap(await client.from('settings').upsert({ key, value }));
 
 export async function getSamples() {
   return unwrap(await client.from('settings').select('value').eq('key', 'samples').maybeSingle())?.value ?? '';

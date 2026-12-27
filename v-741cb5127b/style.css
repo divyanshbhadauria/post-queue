@@ -91,7 +91,9 @@ button.primary:hover:not(:disabled), .next .copy:hover { color: var(--on-accent)
 .compose .primary { width: 100%; min-height: 2.75rem; margin-top: 1.25rem; font-size: 1rem; }
 #add { width: 100%; margin-top: .5rem; }
 #voice { margin-top: 1.75rem; }
-#voice summary { font-size: .875rem; font-weight: 600; cursor: pointer; }
+#features { margin-top: 1rem; }
+#features .check { margin: .75rem 0 0; }
+#voice summary, #features summary { font-size: .875rem; font-weight: 600; cursor: pointer; }
 #voice form { margin-top: .75rem; }
 #voice button { margin-top: .5rem; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -188,12 +190,13 @@ form.dropping textarea { border-color: var(--accent); outline: 2px dashed var(--
   /* One thing at a time: writing, or one of the lists. The tabs move above both. */
   .layout { display: flex; flex-direction: column; gap: 0; max-width: 42rem; margin: 0 auto; }
   main { display: contents; }
-  .tabs { order: -2; }
+  .tabs { order: -2; gap: clamp(.75rem, 3.4vw, 1.5rem); }
+  .tabs button { font-size: clamp(.8125rem, 3.7vw, 1rem); white-space: nowrap; }
   #laptop, #problem { order: -1; }
   #show-write { display: block; }
   .compose { position: static; max-height: none; margin: 0; padding: 0; overflow: visible; }
   .compose h1 { display: none; }
-  .writing #list, .writing #empty, .layout:not(.writing) .compose { display: none; }
+  .writing #list, .writing #empty, .writing .panel, .layout:not(.writing) .compose { display: none; }
   .idea { padding: 1rem 1.125rem .5rem; }
 }
 @media (pointer: coarse) {
@@ -201,4 +204,3 @@ form.dropping textarea { border-color: var(--accent); outline: 2px dashed var(--
   .tones button { min-height: 2.5rem; }
   .order button { min-width: 2.75rem; }
 }
-/* rehearsal */
