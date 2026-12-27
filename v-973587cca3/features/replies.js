@@ -5,6 +5,11 @@ import { createTone, lastTone, rememberTone } from '../tone.js';
 import { openOnX } from '../x-links.js';
 
 const PANEL = `
+<div class="views" role="group" aria-label="Show replies">
+  <button type="button" data-show="open">To do</button>
+  <button type="button" data-show="posted">Posted</button>
+</div>
+<div class="view-open">
 <form class="card" id="add-reply">
   <label for="reply-link">Link to a post on X</label>
   <div class="link-row">
@@ -18,7 +23,25 @@ const PANEL = `
 </form>
 <p id="reply-count"></p>
 <ol id="reply-list"></ol>
-<p id="reply-empty" hidden>No posts waiting. In X, tap Share on a post, copy its link and paste it above.</p>`;
+<p id="reply-empty" hidden>No posts waiting. In X, tap Share on a post, copy its link and paste it above.</p>
+</div>
+<div class="view-posted" hidden>
+  <ol id="posted-list"></ol>
+  <button type="button" id="posted-more" hidden>Show older replies</button>
+  <p id="posted-empty" hidden>No posted replies yet. After you post one on X, tap “I posted it” and it’s kept here.</p>
+</div>`;
+
+const POSTED = `
+<li class="card">
+  <p class="flag"></p>
+  <p class="text"></p>
+  <p class="source"></p>
+  <div class="foot">
+    <a class="open" target="_blank" rel="noopener">Open post</a>
+    <button type="button" class="quiet copy-reply">Copy reply</button>
+    <button type="button" class="quiet reopen">Back to To do</button>
+  </div>
+</li>`;
 
 const CARD = `
 <li class="card">
@@ -72,12 +95,15 @@ export function install(app) {
   panel.id = 'replies';
   panel.append(build(PANEL));
   const $ = (selector, root = panel) => root.querySelector(selector);
-  const setTally = app.addPanel({ name: 'replies', label: 'Replies', element: panel, before: 'idea' });
+  const setTally = app.addPanel({ name: 'replies', label: 'Replies', element: panel });
 
   const link = $('#reply-link');
   const take = $('#reply-take');
   const tone = createTone($('#add-reply .tone-slot'), lastTone());
   const cards = new Map(); // id: { json, element }. A card is only rebuilt when its data changes.
+  const PAGE = 30;
+  let showing = 'open';
+  let postedCount = PAGE;
   let timer;
 
   const setReply = async (id, status, chosen = null) => {
@@ -138,9 +164,13 @@ export function install(app) {
       });
     });
 
+    if (reply.chosen) {
+      $('.done', card).textContent = 'I posted it';
+      $('.done', card).classList.add('primary');
+    }
     $('.done', card).addEventListener('click', () => app.attempt(async () => {
       await setReply(reply.id, 'done');
-      app.say('Marked as done.', 'Undo', () => setReply(reply.id, 'open'));
+      app.say('Moved to Posted.', 'Undo', () => setReply(reply.id, 'open'));
     }));
     $('.repost', card).addEventListener('click', () => openOnX('retweet', { tweet_id: reply.x_id }));
     $('.delete', card).addEventListener('click', () => app.attempt(async () => {
@@ -165,12 +195,63 @@ export function install(app) {
     // Leaving unchanged cards in place keeps whatever is being typed in them.
     const list = $('#reply-list');
     if (elements.length !== list.children.length || elements.some((element, i) => element !== list.children[i])) list.replaceChildren(...elements);
-    $('#reply-count').textContent = `${rows.length - open.length} of ${dailyGoal(now)} replies done today`;
+    const done = rows.length - open.length;
+    const goal = dailyGoal(now);
+    $('#reply-count').textContent = `${done} ${done === 1 ? 'reply' : 'replies'} posted today. ${
+      done < goal ? `Your goal is ${goal}, but there’s no limit.` : `That’s your goal of ${goal} reached.`}`;
     $('#reply-empty').hidden = open.length > 0;
     setTally(open.length);
+    if (showing === 'posted') await loadPosted();
     clearTimeout(timer);
     if (open.some((reply) => reply.state === 'writing')) timer = setTimeout(poll, 3000);
   }
+
+  function buildPosted(reply) {
+    const card = build(POSTED).firstElementChild;
+    const when = new Date(reply.done_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    $('.flag', card).textContent = when;
+    $('.text', card).textContent = reply.chosen ?? 'You marked this as done without picking one of the replies.';
+    $('.text', card).classList.toggle('none', !reply.chosen);
+    $('.source', card).textContent = `To ${reply.handle ? `@${reply.handle}` : 'a post'}: ${reply.post || 'text not saved'}`;
+    $('.open', card).href = `https://x.com/${reply.handle || 'i'}/status/${reply.x_id}`;
+    $('.copy-reply', card).hidden = !reply.chosen;
+    $('.copy-reply', card).addEventListener('click', () => app.attempt(async () => {
+      await navigator.clipboard.writeText(reply.chosen);
+      app.say('Reply copied.');
+    }));
+    $('.reopen', card).addEventListener('click', () => app.attempt(async () => {
+      await setReply(reply.id, 'open');
+      app.say('Moved back to To do.', 'Undo', () => setReply(reply.id, 'done'));
+    }));
+    return card;
+  }
+
+  async function loadPosted() {
+    // One more than needed, to know whether there are older ones.
+    const rows = await from('replies', (table) => table.select('id, x_id, post, handle, chosen, done_at')
+      .eq('status', 'done').order('done_at', { ascending: false }).limit(postedCount + 1));
+    $('#posted-list').replaceChildren(...rows.slice(0, postedCount).map(buildPosted));
+    $('#posted-more').hidden = rows.length <= postedCount;
+    $('#posted-empty').hidden = rows.length > 0;
+  }
+
+  function showView(name) {
+    showing = name;
+    $('.view-open').hidden = name !== 'open';
+    $('.view-posted').hidden = name !== 'posted';
+    for (const button of panel.querySelectorAll('[data-show]')) button.setAttribute('aria-pressed', button.dataset.show === name);
+  }
+  for (const button of panel.querySelectorAll('[data-show]')) {
+    button.addEventListener('click', () => {
+      showView(button.dataset.show);
+      app.attempt(load);
+    });
+  }
+  $('#posted-more').addEventListener('click', () => {
+    postedCount += PAGE;
+    app.attempt(loadPosted);
+  });
+  showView('open');
 
   function poll() {
     if (document.hidden) timer = setTimeout(poll, 3000);
@@ -204,6 +285,7 @@ export function install(app) {
     link.value = sharedLink.match(/https?:\/\/\S+/)?.[0] ?? sharedLink;
     history.replaceState(null, '', location.pathname);
     app.show('replies');
+    showView('open');
   }
 
   app.onRefresh(load);

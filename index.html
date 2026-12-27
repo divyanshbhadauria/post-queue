@@ -10,7 +10,7 @@
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="v-77b3e524bc/style.css">
+  <link rel="stylesheet" href="v-973587cca3/style.css">
 </head>
 <body>
   <form id="sign-in" hidden>
@@ -56,12 +56,15 @@
     <main>
       <div class="tabs" role="group" aria-label="Show">
         <button type="button" id="show-write">Write</button>
+        <button type="button" id="show-posts">Posts <span class="tally"></span></button>
+      </div>
+      <p id="laptop" role="status" hidden></p>
+      <p id="problem" role="alert" hidden></p>
+      <div class="views" id="post-views" role="group" aria-label="Show posts">
         <button type="button" data-view="idea">Drafts <span class="tally"></span></button>
         <button type="button" data-view="queued">Queue <span class="tally"></span></button>
         <button type="button" data-view="posted">Posted <span class="tally"></span></button>
       </div>
-      <p id="laptop" role="status" hidden></p>
-      <p id="problem" role="alert" hidden></p>
       <ol id="list"></ol>
       <p id="empty" hidden></p>
     </main>
@@ -183,7 +186,7 @@
     <p class="attach-problem" role="alert" hidden></p>
   </template>
 
-  <script src="v-77b3e524bc/supabase.js"></script>
-  <script type="module" src="v-77b3e524bc/main.js"></script>
+  <script src="v-973587cca3/supabase.js"></script>
+  <script type="module" src="v-973587cca3/main.js"></script>
 </body>
 </html>
