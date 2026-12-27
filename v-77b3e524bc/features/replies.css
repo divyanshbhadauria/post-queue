@@ -1,0 +1,23 @@
+#replies { order: 0; }
+#replies form.card { padding-bottom: 1.125rem; }
+#replies .link-row { display: flex; gap: .5rem; margin: .375rem 0 1rem; }
+#replies .link-row input { flex: 1; min-width: 0; margin: 0; }
+#replies .link-row button { min-height: auto; }
+#reply-take { margin-bottom: 1rem; }
+#add-reply .primary { width: 100%; min-height: 2.75rem; font-size: 1rem; }
+#reply-count { margin: 1.25rem 0 .75rem; color: var(--muted); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+#replies blockquote { margin: 0 0 .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+#replies .versions .flag::first-letter { text-transform: uppercase; }
+#replies .post-slot { margin-bottom: 1rem; }
+#replies .open { padding: 0 .5rem; color: var(--muted); font-size: .875rem; font-weight: 500; text-decoration: none; }
+#replies .open:hover { color: var(--accent); }
+#reply-empty { padding: 1rem 0 3rem; color: var(--muted); }
+#replies .views { display: inline-flex; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#replies .views button { border: 0; border-radius: 0; color: var(--muted); }
+#replies .views button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+#replies .views button:focus-visible { outline-offset: -4px; }
+#replies .view-posted .source { margin-bottom: .75rem; font-size: .9375rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#replies .text.none { color: var(--muted); }
+#replies .view-posted .foot { margin-left: -.5rem; }
+#posted-more { width: 100%; margin-top: .25rem; }
+#posted-empty { padding: 1rem 0 3rem; color: var(--muted); }

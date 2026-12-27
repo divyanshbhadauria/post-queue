@@ -4,6 +4,7 @@ import {
 } from './api.js';
 import { createAttachments, createImage, isCreated, isTextCard, showMedia, copyImage } from './media.js';
 import { createTone, lastTone, rememberTone } from './tone.js';
+import { installPlugins } from './plugins.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const list = $('#list');
@@ -14,6 +15,11 @@ const toast = $('#toast');
 const drawing = new Map(); // posts waiting for a picture, with the files they had before
 const pictureNotes = new Map(); // what is typed in each new image form
 const requests = new Map(); // what is typed in each rewrite form: { tone, note }
+
+// What optional features add. See plugins.js.
+const panels = new Map(); // tabs that show something other than posts
+const cardActions = [];
+const refreshers = [];
 
 let posts = [];
 let view = null; // chosen on first load
@@ -304,6 +310,7 @@ function buildCard(post, index, total) {
   $('.order', card).hidden = !queued || total < 2;
   $('[data-act=top]', card).disabled = $('[data-act=up]', card).disabled = index === 0;
   $('[data-act=down]', card).disabled = index === total - 1;
+  for (const add of cardActions) add(card, post);
   return card;
 }
 
@@ -356,11 +363,13 @@ function render() {
     return post.status === 'idea' ? buildIdea(post) : buildCard(post, i, shown.length);
   }));
 
+  for (const [name, element] of panels) element.hidden = name !== view;
+  list.hidden = panels.has(view);
   for (const tab of document.querySelectorAll('[data-view]')) {
     tab.setAttribute('aria-pressed', tab.dataset.view === view && !(writing && narrow.matches));
-    $('.tally', tab).textContent = posts.filter((post) => post.status === tab.dataset.view).length;
+    if (!panels.has(tab.dataset.view)) $('.tally', tab).textContent = posts.filter((post) => post.status === tab.dataset.view).length;
   }
-  $('#empty').hidden = shown.length > 0;
+  $('#empty').hidden = shown.length > 0 || panels.has(view);
   $('#empty').textContent = {
     idea: 'No drafts waiting. Type a rough thought and you’ll get 3 versions to choose from.',
     queued: 'Your queue is empty. Posts you approve wait here until you’re ready to copy them.',
@@ -435,14 +444,16 @@ list.addEventListener('click', (event) => {
   });
 });
 
-for (const tab of document.querySelectorAll('[data-view]')) {
-  tab.addEventListener('click', () => {
-    view = tab.dataset.view;
-    writing = false;
-    editing = rewriting = picturing = null;
-    render();
-  });
+function show(name) {
+  view = name;
+  writing = false;
+  editing = rewriting = picturing = null;
+  render();
 }
+$('.tabs').addEventListener('click', (event) => {
+  const tab = event.target.closest('[data-view]');
+  if (tab) show(tab.dataset.view);
+});
 
 $('#show-write').addEventListener('click', () => {
   writing = true;
@@ -531,6 +542,7 @@ $('#voice').addEventListener('toggle', () => {
 const refresh = () => {
   const playing = [...document.querySelectorAll('#list video')].some((video) => !video.paused);
   if (editing === null && !playing) attempt(load);
+  for (const update of refreshers) update().catch(() => {});
 };
 window.addEventListener('focus', refresh);
 setInterval(() => { if (!document.hidden) refresh(); }, 60_000);
@@ -557,4 +569,34 @@ for (const type of ['dragover', 'drop']) {
 }
 
 updateComposer();
-attempt(load);
+await attempt(load);
+await installPlugins({
+  attempt,
+  say,
+  show,
+  showCount,
+  setStatus,
+  isOffline: () => offline,
+  // Runs now, then whenever the page checks for news.
+  onRefresh(update) {
+    refreshers.push(update);
+    attempt(update);
+  },
+  addCardAction(add) {
+    cardActions.push(add);
+  },
+  // Adds a tab. Returns a function that sets the number beside its name.
+  addPanel({ name, label, element, before }) {
+    const tally = Object.assign(document.createElement('span'), { className: 'tally' });
+    const tab = Object.assign(document.createElement('button'), { type: 'button' });
+    tab.dataset.view = name;
+    tab.append(`${label} `, tally);
+    $(`.tabs [data-view=${before}]`).before(tab);
+    element.classList.add('panel');
+    element.hidden = true;
+    list.before(element);
+    panels.set(name, element);
+    return (count) => { tally.textContent = count; };
+  },
+}, $('#features'));
+render();

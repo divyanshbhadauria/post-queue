@@ -1,0 +1,4 @@
+.next .post-on-x { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.next .post-on-x:hover:not(:disabled) { color: var(--on-accent); filter: brightness(1.1); }
+.next .copy { border-color: var(--line); background: transparent; color: inherit; }
+.next .copy:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); filter: none; }
