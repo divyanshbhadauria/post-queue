@@ -13,7 +13,9 @@ function unwrap({ data, error }) {
 const call = async (name, args) => unwrap(await client.rpc(name, args));
 
 export const signedIn = async () => Boolean((await client.auth.getSession()).data.session);
-export const signIn = async (email, password) => unwrap(await client.auth.signInWithPassword({ email, password }));
+// There is one account, and the key is its password. Supabase checks it, so it is not in this code.
+export const signIn = async (key) =>
+  unwrap(await client.auth.signInWithPassword({ email: 'owner@post-queue.invalid', password: key }));
 export const signOut = () => client.auth.signOut({ scope: 'local' });
 export const onSignedOut = (action) => client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') action(); });
 

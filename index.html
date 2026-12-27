@@ -15,12 +15,10 @@
 <body>
   <form id="sign-in" hidden>
     <h1>Post queue</h1>
-    <label for="email">Email</label>
-    <input id="email" name="email" type="email" autocomplete="username" required>
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <label for="key">Key</label>
+    <input id="key" name="key" type="password" autocomplete="current-password" autocapitalize="none" required>
     <p role="alert" hidden></p>
-    <button class="primary" type="submit">Sign in</button>
+    <button class="primary" type="submit">Open</button>
   </form>
 
   <div class="layout" hidden>
@@ -49,7 +47,7 @@
           <button type="submit">Save style</button>
         </form>
       </details>
-      <button type="button" class="quiet" id="sign-out">Sign out</button>
+      <button type="button" class="quiet" id="sign-out">Lock</button>
     </section>
 
     <main>
