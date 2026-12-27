@@ -10,7 +10,7 @@
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="v-7ce5104216/style.css">
+  <link rel="stylesheet" href="v-23b00befb7/style.css">
 </head>
 <body>
   <form id="sign-in" hidden>
@@ -71,6 +71,12 @@
       <p class="flag"></p>
       <p class="text"></p>
       <ul class="media"></ul>
+      <div class="switch" hidden>
+        <button type="button" data-act="previous-image">Previous</button>
+        <span></span>
+        <button type="button" data-act="next-image">Next</button>
+      </div>
+      <p class="picture-state" hidden></p>
       <div class="foot">
         <button type="button" class="copy" data-act="copy">Copy text</button>
         <button type="button" data-act="posted">Mark posted</button>
@@ -86,7 +92,7 @@
           <button type="button" class="quiet" data-act="down" aria-label="Move down" title="Move down">↓</button>
         </span>
       </div>
-      <p class="state failed" hidden></p>
+      <div class="picture-slot"></div>
       <div class="again-slot"></div>
     </li>
   </template>
@@ -95,8 +101,16 @@
     <li class="card idea">
       <p class="flag">You wrote</p>
       <p class="source"></p>
-      <ul class="media"></ul>
       <p class="state"></p>
+      <ul class="media"></ul>
+      <div class="switch" hidden>
+        <button type="button" data-act="previous-image">Previous</button>
+        <span></span>
+        <button type="button" data-act="next-image">Next</button>
+      </div>
+      <p class="picture-state" hidden></p>
+      <button type="button" class="redraw" data-act="new-image">New image</button>
+      <div class="picture-slot"></div>
       <ol class="versions"></ol>
       <div class="again-slot"></div>
       <div class="foot">
@@ -120,6 +134,17 @@
       <div class="foot">
         <button type="submit">Write 3 new ones</button>
         <button type="button" class="quiet" data-act="cancel-rewrite">Cancel</button>
+      </div>
+    </form>
+  </template>
+
+  <template id="picture">
+    <form class="again">
+      <label>What should the image show or change? <span class="optional">(optional)</span>
+        <input type="text" data-field="picture" maxlength="500" placeholder="Bigger moon, show a database, no text…"></label>
+      <div class="foot">
+        <button type="submit">Draw image</button>
+        <button type="button" class="quiet" data-act="cancel-image">Cancel</button>
       </div>
     </form>
   </template>
@@ -155,7 +180,7 @@
     <p class="attach-problem" role="alert" hidden></p>
   </template>
 
-  <script src="v-7ce5104216/supabase.js"></script>
-  <script type="module" src="v-7ce5104216/main.js"></script>
+  <script src="v-23b00befb7/supabase.js"></script>
+  <script type="module" src="v-23b00befb7/main.js"></script>
 </body>
 </html>
