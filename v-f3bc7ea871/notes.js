@@ -1,5 +1,6 @@
 import { SUPABASE_KEY, SUPABASE_URL } from './config.js';
 import { openLink } from './notes-link.js';
+import { startPosts } from './notes-posts.js';
 
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
@@ -41,8 +42,20 @@ async function call(path, body = {}, onText = () => {}) {
     link.send({ id, at: Date.now(), path, body, token: store.get('notes-token') }).catch(() => finish(reject, new Error(AWAY)));
   });
 }
-const json = async (path) => JSON.parse(await call(path));
+const json = async (path, body) => JSON.parse(await call(path, body));
 
+let view = new URLSearchParams(location.search).has('posts') ? 'posts' : store.get('notes-view') === 'posts' ? 'posts' : 'chat';
+const posts = startPosts({ call, json, locked: () => refresh() });
+function show(next) {
+  view = next; store.set('notes-view', view);
+  for (const name of ['chat', 'posts']) $(`to-${name}`).toggleAttribute('aria-current', name === view);
+  $('list').hidden = $('write').hidden = $('chat-tools').hidden = view !== 'chat';
+  $('posts').hidden = $('posts-tools').hidden = view !== 'posts';
+  if (view !== 'posts') posts.close();
+}
+show(view);
+$('to-chat').onclick = () => { show('chat'); if (!sending) refresh(); };
+$('to-posts').onclick = () => { show('posts'); posts.open(); };
 const down = () => { $('list').scrollTop = $('list').scrollHeight; };
 function add(role, text) { const p = document.createElement('p'); p.className = role; p.textContent = text; $('list').append(p); down(); return p; }
 function door(words, form) {
@@ -52,6 +65,7 @@ function door(words, form) {
 async function load() {
   if (sending) return;
   const state = await json('state');
+  if (state.open && view === 'posts') { $('door').hidden = true; $('chat').hidden = false; return posts.open(); }
   if (!state.open) return door(state.ready ? 'Enter your passcode.' : 'No passcode is set yet.', state.ready);
   const { messages, busy } = await json('history');
   if (sending) return;
@@ -96,8 +110,8 @@ else {
   link = await openLink({ url: SUPABASE_URL, apiKey: SUPABASE_KEY, secret, side: 'page', onMessage: (m) => waiting.get(m.id)?.(m), onState: (on) => { online = on; } });
   let left = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { left = Date.now(); return; }
-    if (Date.now() - left > 20_000 && !sending) { online = false; link.renew(); refresh(); }
+    if (document.hidden) { left = Date.now(); posts.close(); return; }
+    if (Date.now() - left > 20_000 && !sending) { online = false; link.renew(); refresh(); } else if (view === 'posts' && !$('chat').hidden) posts.open();
   });
   refresh();
 }
