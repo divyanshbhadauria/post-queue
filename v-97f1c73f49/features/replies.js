@@ -95,7 +95,7 @@ export function install(app) {
   panel.id = 'replies';
   panel.append(build(PANEL));
   const $ = (selector, root = panel) => root.querySelector(selector);
-  const setTally = app.addPanel({ name: 'replies', label: 'Replies', element: panel, before: 'idea' });
+  const setTally = app.addPanel({ name: 'replies', label: 'Replies', element: panel });
 
   const link = $('#reply-link');
   const take = $('#reply-take');

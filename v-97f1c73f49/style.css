@@ -102,6 +102,13 @@ button.primary:hover:not(:disabled), .next .copy:hover { color: var(--on-accent)
 .tabs button { padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); font-size: 1rem; }
 .tabs button[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--ink); }
 #show-write { display: none; }
+/* The choice of list inside a tab. */
+.views { display: inline-flex; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.views button { border: 0; border-radius: 0; color: var(--muted); }
+.views button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.views button[aria-pressed=true]:hover { color: var(--on-accent); }
+.views button[aria-pressed=true] .tally { color: inherit; }
+.views button:focus-visible { outline-offset: -4px; }
 .tally { margin-left: .25rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 ol { margin: 0; padding: 0; list-style: none; }
@@ -190,13 +197,14 @@ form.dropping textarea { border-color: var(--accent); outline: 2px dashed var(--
   /* One thing at a time: writing, or one of the lists. The tabs move above both. */
   .layout { display: flex; flex-direction: column; gap: 0; max-width: 42rem; margin: 0 auto; }
   main { display: contents; }
-  .tabs { order: -2; gap: clamp(.75rem, 3.4vw, 1.5rem); }
-  .tabs button { font-size: clamp(.8125rem, 3.7vw, 1rem); white-space: nowrap; }
+  .tabs { order: -2; gap: clamp(1rem, 5vw, 1.5rem); }
+  #post-views { align-self: flex-start; }
+  .tabs button { font-size: clamp(.875rem, 4.1vw, 1rem); white-space: nowrap; }
   #laptop, #problem { order: -1; }
   #show-write { display: block; }
   .compose { position: static; max-height: none; margin: 0; padding: 0; overflow: visible; }
   .compose h1 { display: none; }
-  .writing #list, .writing #empty, .writing .panel, .layout:not(.writing) .compose { display: none; }
+  .writing #post-views, .writing #list, .writing #empty, .writing .panel, .layout:not(.writing) .compose { display: none; }
   .idea { padding: 1rem 1.125rem .5rem; }
 }
 @media (pointer: coarse) {

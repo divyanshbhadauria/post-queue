@@ -17,12 +17,13 @@ const pictureNotes = new Map(); // what is typed in each new image form
 const requests = new Map(); // what is typed in each rewrite form: { tone, note }
 
 // What optional features add. See plugins.js.
-const panels = new Map(); // tabs that show something other than posts
+const panels = new Map(); // tabs that show something other than posts: name to { element, onShow }
 const cardActions = [];
 const refreshers = [];
 
 let posts = [];
-let view = null; // chosen on first load
+let view = null; // 'idea', 'queued', 'posted' or the name of a panel. Chosen on first load
+let postView = 'queued'; // the list to return to when the Posts tab is opened again
 let editing = null;
 let rewriting = null; // the queued post whose rewrite form is open
 let picturing = null; // the post whose new image form is open
@@ -363,13 +364,19 @@ function render() {
     return post.status === 'idea' ? buildIdea(post) : buildCard(post, i, shown.length);
   }));
 
-  for (const [name, element] of panels) element.hidden = name !== view;
-  list.hidden = panels.has(view);
-  for (const tab of document.querySelectorAll('[data-view]')) {
-    tab.setAttribute('aria-pressed', tab.dataset.view === view && !(writing && narrow.matches));
-    if (!panels.has(tab.dataset.view)) $('.tally', tab).textContent = posts.filter((post) => post.status === tab.dataset.view).length;
+  const onPosts = !panels.has(view);
+  const formOnly = writing && narrow.matches; // the writing form covers the lists
+  if (onPosts && view) postView = view;
+  for (const [name, { element }] of panels) element.hidden = name !== view;
+  list.hidden = $('#post-views').hidden = !onPosts;
+  for (const tab of document.querySelectorAll('.tabs [data-view]')) tab.setAttribute('aria-pressed', tab.dataset.view === view && !formOnly);
+  for (const button of document.querySelectorAll('#post-views [data-view]')) {
+    button.setAttribute('aria-pressed', button.dataset.view === view);
+    $('.tally', button).textContent = posts.filter((post) => post.status === button.dataset.view).length;
   }
-  $('#empty').hidden = shown.length > 0 || panels.has(view);
+  $('#show-posts').setAttribute('aria-pressed', onPosts && !formOnly);
+  $('#show-posts .tally').textContent = posts.filter((post) => post.status !== 'posted').length;
+  $('#empty').hidden = shown.length > 0 || !onPosts;
   $('#empty').textContent = {
     idea: 'No drafts waiting. Type a rough thought and you’ll get 3 versions to choose from.',
     queued: 'Your queue is empty. Posts you approve wait here until you’re ready to copy them.',
@@ -449,11 +456,15 @@ function show(name) {
   writing = false;
   editing = rewriting = picturing = null;
   render();
+  panels.get(name)?.onShow?.();
 }
-$('.tabs').addEventListener('click', (event) => {
-  const tab = event.target.closest('[data-view]');
-  if (tab) show(tab.dataset.view);
-});
+for (const bar of [$('.tabs'), $('#post-views')]) {
+  bar.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-view]');
+    if (button) show(button.dataset.view);
+  });
+}
+$('#show-posts').addEventListener('click', () => show(postView));
 
 $('#show-write').addEventListener('click', () => {
   writing = true;
@@ -585,17 +596,17 @@ await installPlugins({
   addCardAction(add) {
     cardActions.push(add);
   },
-  // Adds a tab. Returns a function that sets the number beside its name.
-  addPanel({ name, label, element, before }) {
+  // Adds a tab. onShow runs each time it is opened. Returns a function that sets the number beside its name.
+  addPanel({ name, label, element, onShow }) {
     const tally = Object.assign(document.createElement('span'), { className: 'tally' });
     const tab = Object.assign(document.createElement('button'), { type: 'button' });
     tab.dataset.view = name;
     tab.append(`${label} `, tally);
-    $(`.tabs [data-view=${before}]`).before(tab);
+    $('.tabs').append(tab);
     element.classList.add('panel');
     element.hidden = true;
     list.before(element);
-    panels.set(name, element);
+    panels.set(name, { element, onShow });
     return (count) => { tally.textContent = count; };
   },
 }, $('#features'));
