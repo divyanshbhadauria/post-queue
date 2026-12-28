@@ -29,6 +29,7 @@ let rewriting = null; // the queued post whose rewrite form is open
 let picturing = null; // the post whose new image form is open
 const narrow = matchMedia('(max-width: 56rem)');
 let writing = false; // on a small screen, whether the writing form is showing instead of a list
+let drawingText = 'Drawing an image…'; // a feature that draws differently can change this
 let offline = false; // whether the laptop that writes and draws is away
 let toastTimer;
 
@@ -216,7 +217,7 @@ function fillPictures(card, post) {
   state.hidden = !mayDraw || !post.picture_state;
   state.classList.toggle('failed', post.picture_state === 'failed');
   if (!waiting) state.textContent = `Couldn’t draw an image. ${post.picture_error}`;
-  else state.textContent = offline ? 'An image will be drawn when your laptop is back.' : 'Drawing an image…';
+  else state.textContent = offline ? 'An image will be drawn when your laptop is back.' : drawingText;
 
   const button = $('[data-act=new-image]', card);
   button.hidden = !mayDraw;
@@ -592,6 +593,9 @@ await installPlugins({
   onRefresh(update) {
     refreshers.push(update);
     attempt(update);
+  },
+  setDrawingText(text) {
+    drawingText = text;
   },
   addCardAction(add) {
     cardActions.push(add);
