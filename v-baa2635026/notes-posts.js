@@ -1,4 +1,7 @@
 // The Posts view: a list of short texts the laptop writes on a timer. They can be kept or deleted here.
+import { countChars, LIMIT } from './count.js';
+import { openOnX } from './x-links.js';
+
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
 const day = (at) => {
@@ -7,6 +10,8 @@ const day = (at) => {
   if (date >= new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1)) return 'Yesterday';
   return date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 };
+
+const forX = (post) => [post.text, (post.hashtags ?? []).map((h) => `#${h}`).join(' ')].filter(Boolean).join('\n\n');
 
 export function startPosts({ call, json, locked }) {
   let shown = []; let more = false; let kept = false; let info; let timer; let live = false; let turn = 0; let drawn;
@@ -30,12 +35,20 @@ export function startPosts({ call, json, locked }) {
       if (!armed) { armed = true; drop.textContent = 'Tap again'; setTimeout(() => { armed = false; drop.textContent = 'Delete'; }, 4000); return; }
       change(foot, { do: 'delete', id: post.id }, () => { shown = shown.filter((p) => p !== post); });
     };
-    foot.append(make('small', `${time} · ${post.subject}`), keep, drop);
-    article.append(make('p', post.text), foot);
+    const fix = make('button', post.polishing ? 'Polishing…' : post.original ? 'Undo polish' : 'Polish', { title: post.original ? 'Go back to the original' : 'Fix grammar and punctuation, and add hashtags if they fit', disabled: Boolean(post.polishing) });
+    fix.onclick = () => change(foot, { do: post.original ? 'unpolish' : 'polish', id: post.id }, () => { if (!post.original) post.polishing = true; else { post.text = post.original; delete post.original; delete post.hashtags; } }, true);
+    const share = make('button', 'Post on X', { className: 'share', disabled: Boolean(post.polishing) });
+    share.onclick = () => { const text = forX(post); openOnX('tweet', { text }, text); };
+    const size = countChars(forX(post));
+    foot.append(make('small', `${time} · ${post.subject}${size > LIMIT ? ` · ${size} of ${LIMIT} characters` : ''}`), share, fix, keep, drop);
+    article.append(make('p', post.text));
+    if (post.hashtags?.length) article.append(make('p', post.hashtags.map((h) => `#${h}`).join(' '), { className: 'tags' }));
+    if (post.error) article.append(make('p', post.error, { className: 'wrong' }));
+    article.append(foot);
     return article;
   }
   function draw() {
-    const now = JSON.stringify([kept, new Date().toDateString(), shown.map((p) => [p.id, p.kept])]);
+    const now = JSON.stringify([kept, new Date().toDateString(), shown.map((p) => [p.id, p.kept, p.text, p.hashtags, p.polishing, p.error])]);
     $('more').hidden = !more;
     if (now === drawn) return;
     drawn = now;
@@ -49,10 +62,10 @@ export function startPosts({ call, json, locked }) {
     $('feed').replaceChildren(...parts);
   }
   const failed = (error) => { if (error.status === 401) { close(); locked(); } else status(error.message); };
-  async function change(foot, body, apply) {
+  async function change(foot, body, apply, look = false) {
     turn += 1; // an answer already on its way would undo this
     for (const b of foot.querySelectorAll('button')) b.disabled = true;
-    try { await call('post', body); apply(); drawn = ''; draw(); } catch (error) { for (const b of foot.querySelectorAll('button')) b.disabled = false; failed(error); }
+    try { await call('post', body); apply(); drawn = ''; draw(); if (look) { clearTimeout(timer); timer = setTimeout(update, 2500); } } catch (error) { for (const b of foot.querySelectorAll('button')) b.disabled = false; failed(error); }
   }
   async function update() {
     clearTimeout(timer);
@@ -70,7 +83,7 @@ export function startPosts({ call, json, locked }) {
       }
     } catch (error) { if (live) failed(error); }
     clearTimeout(timer);
-    if (live) timer = setTimeout(update, info?.writing ? 6000 : 30_000);
+    if (live) timer = setTimeout(update, shown.some((p) => p.polishing) ? 2500 : info?.writing ? 6000 : 30_000);
   }
   function close() { live = false; clearTimeout(timer); }
   $('more').onclick = async () => {

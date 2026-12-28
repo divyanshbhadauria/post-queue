@@ -30,6 +30,7 @@ header span{display:flex}header span button{padding:10px 8px;white-space:nowrap}
 #feed h2{margin:20px 0 0;font-size:15px;font-weight:600;color:var(--me)}
 #feed article{padding:18px 0 8px;border-bottom:1px solid var(--line)}
 #feed article p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.5;max-width:62ch}
-#feed footer{display:flex;align-items:center;gap:18px;margin-top:4px}#feed footer small{margin-right:auto;color:var(--soft);font-size:14px}
+#feed footer{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;margin-top:10px}#posts .share{color:var(--me)}#feed footer button:last-child{margin-left:auto}#feed footer small{flex:0 0 100%;color:var(--soft);font-size:14px}
 #feed .empty{color:var(--soft);padding:32px 0}
 #posts #more{display:block;margin:12px auto}#posts button:disabled{opacity:.45}
+#feed article .tags{color:var(--me);font-size:16px;margin-top:6px}#feed article .wrong{color:var(--soft);font-size:15px;margin-top:6px}
