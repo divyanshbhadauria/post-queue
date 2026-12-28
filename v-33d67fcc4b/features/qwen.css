@@ -6,6 +6,8 @@
 #qwen-add .primary { width: 100%; min-height: 2.75rem; font-size: 1rem; }
 #qwen-phone { margin: 1.25rem 0 .75rem; color: var(--muted); font-size: .9375rem; }
 #qwen-add[hidden] ~ #qwen-phone { margin-top: 0; }
+#qwen-auto { margin-top: 1rem; }
+#qwen-auto[hidden] { display: none; }
 #qwen blockquote { margin: 0 0 .875rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 #qwen .post-slot { margin-bottom: 1rem; }
 #qwen .open { padding: 0 .5rem; color: var(--muted); font-size: .875rem; font-weight: 500; text-decoration: none; }

@@ -1,6 +1,6 @@
 // The Qwen tab: new posts written by a small model on a phone, from posts by other people.
 // Its other parts are features/qwen/ on the phone and supabase/qwen.sql.
-import { call } from '../api.js';
+import { call, setSetting } from '../api.js';
 import { addStyles } from '../plugins.js';
 import { createTone, lastTone, rememberTone } from '../tone.js';
 import { openOnX } from '../x-links.js';
@@ -20,6 +20,7 @@ const PANEL = `
   <div class="tone-slot"></div>
   <button class="primary" type="submit">Write new posts</button>
 </form>
+<label class="check" id="qwen-auto"><input type="checkbox"> Also write from my activity, up to 30 a day</label>
 <p id="qwen-phone" role="status"></p>
 <ol id="qwen-list"></ol>
 <p id="qwen-empty" hidden></p>`;
@@ -91,6 +92,7 @@ export function install(app) {
   let showing = 'open';
   let latest = { phone: null, posts: [] };
   let timer;
+  let savingAuto = false;
 
   const move = async (id, status, text = null) => {
     await call('qwen_set', { post: id, new_status: status, new_text: text });
@@ -113,12 +115,13 @@ export function install(app) {
     const by = post.handle ? `@${post.handle}` : post.author;
 
     $('.flag', card).textContent = post.status === 'posted' ? `Posted ${new Date(post.posted_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
-    $('.flag', card).hidden = post.status !== 'posted';
+    if (open && post.origin !== 'pasted') $('.flag', card).textContent = post.origin === 'reply' ? 'From your activity · a post you replied to' : 'From your activity · a thought you wrote';
+    $('.flag', card).hidden = !$('.flag', card).textContent;
     $('.text', card).textContent = post.text ?? '';
     $('.text', card).hidden = open;
     $('blockquote', card).textContent = post.post || `x.com/i/status/${post.x_id}`;
     $('blockquote', card).hidden = !open;
-    $('.source', card).textContent = open ? [by && `By ${by}`, post.take && `Your take: ${post.take}`].filter(Boolean).join('\n') : `From ${by || 'a post'}: ${post.post}`;
+    $('.source', card).textContent = open ? [by && `By ${by}`, post.take && post.origin !== 'thought' && `Your take: ${post.take}`].filter(Boolean).join('\n') : `From ${post.origin === 'thought' ? 'your thought' : by || 'a post'}: ${post.post}`;
     $('.source', card).hidden = !$('.source', card).textContent;
 
     const state = $('.state', card);
@@ -211,7 +214,8 @@ export function install(app) {
       tab.setAttribute('aria-pressed', tab.dataset.show === showing);
       $('.tally', tab).textContent = groups[tab.dataset.show]?.length ?? 0;
     }
-    $('#qwen-add').hidden = showing !== 'open';
+    $('#qwen-add').hidden = $('#qwen-auto').hidden = showing !== 'open';
+    if (!savingAuto) $('#qwen-auto input').checked = latest.auto !== false;
     $('#qwen-empty').hidden = shown.length > 0;
     $('#qwen-empty').textContent = EMPTY[showing];
     setTally((groups.open?.length ?? 0) + (groups.queued?.length ?? 0));
@@ -256,6 +260,15 @@ export function install(app) {
       await load();
       app.say(added === 1 ? 'Sent to Qwen.' : `Sent ${added} posts to Qwen.`);
     }).finally(() => { submit.disabled = false; });
+  });
+
+  $('#qwen-auto input').addEventListener('change', (event) => {
+    const on = event.target.checked;
+    savingAuto = true;
+    app.attempt(async () => {
+      await setSetting('qwen_auto', on);
+      app.say(on ? 'Qwen will also write from your activity.' : 'Qwen will only write from posts you paste.');
+    }).then(() => { savingAuto = false; }).then(() => app.attempt(load));
   });
 
   app.onRefresh(load);
