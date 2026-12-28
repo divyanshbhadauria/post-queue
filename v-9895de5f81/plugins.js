@@ -4,7 +4,7 @@ import { getSetting, setSetting } from './api.js';
 // Turning one off here means its code is never loaded.
 const PLUGINS = [
   { key: 'replies', name: 'Reply helper', load: () => import('./features/replies.js') },
-  { key: 'qwen', name: 'Qwen posts', load: () => import('./features/qwen.js') },
+  { key: 'scenes', name: '3D images', load: () => import('./features/scenes.js') },
   { key: 'activity', name: 'Activity history', load: () => import('./features/activity.js') },
   { key: 'quickPost', name: 'Post on X button', load: () => import('./features/quick-post.js') },
 ];
