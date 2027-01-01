@@ -581,8 +581,7 @@ for (const type of ['dragover', 'drop']) {
 }
 
 updateComposer();
-await attempt(load);
-await installPlugins({
+const plugins = installPlugins({
   attempt,
   say,
   show,
@@ -600,6 +599,10 @@ await installPlugins({
   addCardAction(add) {
     cardActions.push(add);
   },
+  // Adds a link to another page, before the tabs.
+  addLink({ label, href }) {
+    $('.tabs').prepend(Object.assign(document.createElement('a'), { textContent: label, href }));
+  },
   // Adds a tab. onShow runs each time it is opened. Returns a function that sets the number beside its name.
   addPanel({ name, label, element, onShow }) {
     const tally = Object.assign(document.createElement('span'), { className: 'tally' });
@@ -614,4 +617,7 @@ await installPlugins({
     return (count) => { tally.textContent = count; };
   },
 }, $('#features'));
+await Promise.all([attempt(load), plugins]);
 render();
+// Features may have drawn their cards before it was known that the laptop is away.
+if (offline) for (const update of refreshers) update().catch(() => {});

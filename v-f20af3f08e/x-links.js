@@ -7,3 +7,9 @@ export function openOnX(page, params, text) {
   if (opened) opened.opener = null;
   else location.href = url; // a blocked pop-up, or an installed app on a phone
 }
+
+// Who wrote the post a link points to, or null if it isn't a link to a post.
+export function linkedPost(text) {
+  const match = /(?:x|twitter)\.com\/([^\s?#]*?)\/?status(?:es)?\/\d{1,20}/i.exec(text);
+  return match && { handle: /^\w{1,15}$/.test(match[1]) && !/^i$/i.test(match[1]) ? match[1] : '' };
+}

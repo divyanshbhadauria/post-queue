@@ -44,18 +44,20 @@ async function call(path, body = {}, onText = () => {}) {
 }
 const json = async (path, body) => JSON.parse(await call(path, body));
 
-let view = new URLSearchParams(location.search).has('posts') ? 'posts' : store.get('notes-view') === 'posts' ? 'posts' : 'chat';
+const VIEWS = ['chat', 'posts', 'saved'];
+const asked = new URLSearchParams(location.search);
+let view = VIEWS.find((v) => asked.has(v)) ?? VIEWS.find((v) => v === store.get('notes-view')) ?? 'chat';
 const posts = startPosts({ call, json, locked: () => refresh() });
 function show(next) {
   view = next; store.set('notes-view', view);
-  for (const name of ['chat', 'posts']) $(`to-${name}`).toggleAttribute('aria-current', name === view);
+  for (const name of VIEWS) $(`to-${name}`).toggleAttribute('aria-current', name === view);
   $('list').hidden = $('write').hidden = $('chat-tools').hidden = view !== 'chat';
-  $('posts').hidden = $('posts-tools').hidden = view !== 'posts';
-  if (view !== 'posts') posts.close();
+  $('posts').hidden = view === 'chat'; $('posts-tools').hidden = view !== 'posts';
+  if (view === 'chat') posts.close();
 }
 show(view);
 $('to-chat').onclick = () => { show('chat'); if (!sending) refresh(); };
-$('to-posts').onclick = () => { show('posts'); posts.open(); };
+for (const name of ['posts', 'saved']) $(`to-${name}`).onclick = () => { show(name); posts.open(name === 'saved'); };
 const down = () => { $('list').scrollTop = $('list').scrollHeight; };
 function add(role, text) { const p = document.createElement('p'); p.className = role; p.textContent = text; $('list').append(p); down(); return p; }
 function door(words, form) {
@@ -65,7 +67,7 @@ function door(words, form) {
 async function load() {
   if (sending) return;
   const state = await json('state');
-  if (state.open && view === 'posts') { $('door').hidden = true; $('chat').hidden = false; return posts.open(); }
+  if (state.open && view !== 'chat') { $('door').hidden = true; $('chat').hidden = false; return posts.open(view === 'saved'); }
   if (!state.open) return door(state.ready ? 'Enter your passcode.' : 'No passcode is set yet.', state.ready);
   const { messages, busy } = await json('history');
   if (sending) return;
@@ -111,7 +113,7 @@ else {
   let left = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { left = Date.now(); posts.close(); return; }
-    if (Date.now() - left > 20_000 && !sending) { online = false; link.renew(); refresh(); } else if (view === 'posts' && !$('chat').hidden) posts.open();
+    if (Date.now() - left > 20_000 && !sending) { online = false; link.renew(); refresh(); } else if (view !== 'chat' && !$('chat').hidden) posts.open(view === 'saved');
   });
   refresh();
 }

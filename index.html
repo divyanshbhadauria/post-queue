@@ -10,9 +10,30 @@
   <link rel="icon" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="v-0ff9814143/style.css">
+  <link rel="stylesheet" href="v-f20af3f08e/style.css">
+  <link rel="preconnect" href="https://yyfmwtcajkyfqlhbeonf.supabase.co" crossorigin>
+  <!-- Everything the page needs, so it is fetched at once instead of one file after another. -->
+  <link rel="modulepreload" href="v-f20af3f08e/sign-in.js">
+  <link rel="modulepreload" href="v-f20af3f08e/app.js">
+  <link rel="modulepreload" href="v-f20af3f08e/api.js">
+  <link rel="modulepreload" href="v-f20af3f08e/config.js">
+  <link rel="modulepreload" href="v-f20af3f08e/count.js">
+  <link rel="modulepreload" href="v-f20af3f08e/media.js">
+  <link rel="modulepreload" href="v-f20af3f08e/card.js">
+  <link rel="modulepreload" href="v-f20af3f08e/headline.js">
+  <link rel="modulepreload" href="v-f20af3f08e/tone.js">
+  <link rel="modulepreload" href="v-f20af3f08e/plugins.js">
+  <link rel="modulepreload" href="v-f20af3f08e/x-links.js">
+  <link rel="modulepreload" href="v-f20af3f08e/features/replies.js">
+  <link rel="modulepreload" href="v-f20af3f08e/features/scenes.js">
+  <link rel="modulepreload" href="v-f20af3f08e/features/activity.js">
+  <link rel="modulepreload" href="v-f20af3f08e/features/quick-post.js">
+  <link rel="preload" as="style" href="v-f20af3f08e/features/activity.css">
+  <link rel="preload" as="style" href="v-f20af3f08e/features/quick-post.css">
 </head>
 <body>
+  <p id="opening" role="status">Opening your queue…</p>
+
   <form id="sign-in" hidden>
     <h1>Post queue</h1>
     <label for="key">Key</label>
@@ -186,7 +207,7 @@
     <p class="attach-problem" role="alert" hidden></p>
   </template>
 
-  <script src="v-0ff9814143/supabase.js"></script>
-  <script type="module" src="v-0ff9814143/main.js"></script>
+  <script src="v-f20af3f08e/supabase.js"></script>
+  <script type="module" src="v-f20af3f08e/main.js"></script>
 </body>
 </html>

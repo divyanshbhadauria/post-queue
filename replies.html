@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; manifest-src 'self'; connect-src https://yyfmwtcajkyfqlhbeonf.supabase.co; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B0E14" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#E9EFF3" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-title" content="Replies">
+  <title>Replies</title>
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="v-f20af3f08e/replies.css">
+  <link rel="preconnect" href="https://yyfmwtcajkyfqlhbeonf.supabase.co" crossorigin>
+  <!-- Everything the page needs, so it is fetched at once instead of one file after another. -->
+  <link rel="modulepreload" href="v-f20af3f08e/sign-in.js">
+  <link rel="modulepreload" href="v-f20af3f08e/api.js">
+  <link rel="modulepreload" href="v-f20af3f08e/config.js">
+  <link rel="modulepreload" href="v-f20af3f08e/count.js">
+  <link rel="modulepreload" href="v-f20af3f08e/tone.js">
+  <link rel="modulepreload" href="v-f20af3f08e/x-links.js">
+</head>
+<body>
+  <p id="opening" role="status">Opening your replies…</p>
+
+  <form id="sign-in" hidden>
+    <h1>Replies</h1>
+    <label for="key">Key</label>
+    <input id="key" name="key" type="password" autocomplete="current-password" autocapitalize="none" required>
+    <p role="alert" hidden></p>
+    <button class="main" type="submit">Open</button>
+  </form>
+
+  <div id="screen" hidden>
+    <header>
+      <h1>Replies</h1>
+      <a href="./">Post queue</a>
+    </header>
+    <section aria-label="Today">
+      <p id="today"></p>
+      <div id="blocks" aria-hidden="true"></div>
+    </section>
+    <div class="switch" role="group" aria-label="Show">
+      <button type="button" data-show="open">To do <span id="waiting"></span></button>
+      <button type="button" data-show="posted">Posted</button>
+    </div>
+
+    <main>
+      <p id="laptop" role="status" hidden></p>
+      <div id="view-open">
+        <ol id="list"></ol>
+        <p id="empty" hidden>Copy a post’s link in X, then tap Paste. Three replies will appear here.</p>
+      </div>
+      <div id="view-posted" hidden>
+        <ol id="posted-list"></ol>
+        <button type="button" id="posted-more" hidden>Show older replies</button>
+        <p id="posted-empty" hidden>Nothing posted yet. After you post a reply on X, tap “I posted it” and it’s kept here.</p>
+      </div>
+      <details id="skip-pasting" hidden>
+        <summary>Skip pasting completely</summary>
+        <ol data-for="android">
+          <li>In Chrome, open the menu and tap “Add to Home screen”, then “Install”.</li>
+          <li>In X, tap Share on a post and choose “Posts” from your phone’s share list.</li>
+        </ol>
+        <ol data-for="iphone">
+          <li>In the Shortcuts app, make a new shortcut and turn on “Show in Share Sheet”.</li>
+          <li>Add the “Open URLs” action. Type this address, then add “Shortcut Input” right after it: <code id="share-address"></code></li>
+          <li>In X, tap Share on a post, open your phone’s share list and choose the shortcut.</li>
+        </ol>
+        <p>Your replies then start by themselves, with nothing to copy or paste.</p>
+      </details>
+      <button type="button" class="quiet" id="sign-out">Lock</button>
+    </main>
+
+    <section id="dock" aria-label="Add a post">
+      <div id="toast" role="status"><span></span><button type="button" hidden></button></div>
+      <p id="problem" role="alert" hidden></p>
+      <details id="options">
+        <summary><span id="tone-now"></span></summary>
+        <div class="tone-slot"></div>
+        <label for="take">Your take on the next post <span class="optional">(optional)</span></label>
+        <textarea id="take" rows="2" maxlength="1000" placeholder="What you think, or something you’ve been through"></textarea>
+      </details>
+      <form id="by-hand" hidden>
+        <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" aria-label="Link to a post on X" placeholder="https://x.com/…">
+        <button type="submit">Add</button>
+      </form>
+      <button type="button" class="main" id="paste">Paste post link</button>
+      <p id="keys">or press Ctrl+V anywhere on this page</p>
+    </section>
+  </div>
+
+  <template id="tone">
+    <label>Tone <span class="optional">(optional)</span>
+      <input type="text" data-field="tone" maxlength="200" placeholder="Type any tone, or pick below"></label>
+    <div class="tones" role="group" aria-label="Tone ideas"></div>
+  </template>
+
+  <template id="card">
+    <li class="post">
+      <a class="who" target="_blank" rel="noopener"><b></b> <span></span></a>
+      <p class="words"></p>
+      <button type="button" class="quiet whole" hidden>Show all</button>
+      <p class="take"></p>
+      <p class="state" role="status"></p>
+      <ol class="replies"></ol>
+      <div class="sent" hidden>
+        <button type="button" class="main done">I posted it</button>
+        <button type="button" class="others">See all replies</button>
+      </div>
+      <form class="again" hidden>
+        <label class="post-slot">The post’s text <textarea rows="3" maxlength="5000"></textarea></label>
+        <label>Anything to change? <span class="optional">(optional)</span>
+          <input type="text" class="note" maxlength="500" placeholder="Shorter, disagree more, mention indexes…"></label>
+        <div class="tone-slot"></div>
+        <button type="submit">Write 3 new replies</button>
+      </form>
+      <div class="tools">
+        <button type="button" class="quiet rewrite" aria-expanded="false">New ones</button>
+        <button type="button" class="quiet repost">Repost</button>
+        <button type="button" class="quiet done">Mark done</button>
+        <button type="button" class="quiet delete">Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <template id="reply">
+    <li>
+      <button type="button" class="use"><span class="kind"></span><span class="text"></span><span class="over" hidden></span><span class="go">Reply on X</span></button>
+      <button type="button" class="quiet copy">Copy</button>
+    </li>
+  </template>
+
+  <template id="posted">
+    <li class="post">
+      <p class="when"></p>
+      <p class="text"></p>
+      <p class="to"></p>
+      <div class="tools">
+        <a target="_blank" rel="noopener">Open post</a>
+        <button type="button" class="quiet copy">Copy</button>
+        <button type="button" class="quiet reopen">Back to To do</button>
+      </div>
+    </li>
+  </template>
+
+  <script src="v-f20af3f08e/supabase.js"></script>
+  <script type="module" src="v-f20af3f08e/replies.js"></script>
+</body>
+</html>

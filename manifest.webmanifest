@@ -1,7 +1,9 @@
 {
   "name": "Post queue",
   "short_name": "Posts",
-  "start_url": "./",
+  "id": "/post-queue/",
+  "start_url": "replies.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0B0E14",
   "theme_color": "#0B0E14",
@@ -13,8 +15,11 @@
       "purpose": "any maskable"
     }
   ],
+  "shortcuts": [
+    { "name": "Post queue", "url": "./" }
+  ],
   "share_target": {
-    "action": "./",
+    "action": "replies.html",
     "method": "GET",
     "params": {
       "title": "title",

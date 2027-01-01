@@ -1,4 +1,5 @@
-// The Posts view: a list of short texts the laptop writes on a timer. They can be kept or deleted here.
+// The Posts view: a list of short texts the laptop writes on a timer. They can be saved or deleted here.
+// The Saved view is the same list with only the saved ones (`kept` in the data).
 import { countChars, LIMIT } from './count.js';
 import { openOnX } from './x-links.js';
 
@@ -21,19 +22,21 @@ export function startPosts({ call, json, locked }) {
     $('write-one').disabled = !info || info.writing;
     if (words) { $('status').textContent = words; return; }
     if (!info) { $('status').textContent = 'Loading…'; return; }
+    if (kept) { $('status').textContent = info.total === 1 ? '1 saved post' : `${info.total} saved posts`; return; }
     const minutes = Math.ceil((info.next - Date.now()) / 60_000);
     $('status').textContent = info.writing ? 'Writing one now. It can take a few minutes.' : info.paused ? 'Paused' : minutes > 0 ? `Next one in ${minutes} min` : 'Next one soon';
   }
+  const gone = (post) => { shown = shown.filter((p) => p !== post); if (info) info.total -= 1; status(); };
   function card(post) {
     const article = make('article', '');
     const foot = make('footer', '');
     const time = new Date(post.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    const keep = make('button', post.kept ? 'Kept' : 'Keep'); keep.setAttribute('aria-pressed', String(post.kept));
+    const keep = make('button', post.kept ? 'Saved' : 'Save', { title: post.kept ? 'Take it out of Saved' : 'Add it to Saved' }); keep.setAttribute('aria-pressed', String(post.kept));
     const drop = make('button', 'Delete'); let armed = false;
-    keep.onclick = () => change(foot, { do: 'keep', id: post.id, on: !post.kept }, () => { post.kept = !post.kept; if (kept && !post.kept) shown = shown.filter((p) => p !== post); });
+    keep.onclick = () => change(foot, { do: 'keep', id: post.id, on: !post.kept }, () => { post.kept = !post.kept; if (kept && !post.kept) gone(post); });
     drop.onclick = () => {
       if (!armed) { armed = true; drop.textContent = 'Tap again'; setTimeout(() => { armed = false; drop.textContent = 'Delete'; }, 4000); return; }
-      change(foot, { do: 'delete', id: post.id }, () => { shown = shown.filter((p) => p !== post); });
+      change(foot, { do: 'delete', id: post.id }, () => gone(post));
     };
     const fix = make('button', post.polishing ? 'Polishing…' : post.original ? 'Undo polish' : 'Polish', { title: post.original ? 'Go back to the original' : 'Fix grammar and punctuation, and add hashtags if they fit', disabled: Boolean(post.polishing) });
     fix.onclick = () => change(foot, { do: post.original ? 'unpolish' : 'polish', id: post.id }, () => { if (!post.original) post.polishing = true; else { post.text = post.original; delete post.original; delete post.hashtags; } }, true);
@@ -58,7 +61,7 @@ export function startPosts({ call, json, locked }) {
       if (title !== last) { parts.push(make('h2', title)); last = title; }
       parts.push(card(post));
     }
-    if (!shown.length) parts.push(make('p', kept ? 'Nothing kept yet. Tap Keep on a post you like.' : 'No posts yet. Tap Write one, or wait for the next.', { className: 'empty' }));
+    if (!shown.length) parts.push(make('p', kept ? 'Nothing saved yet. Tap Save on a post you like.' : 'No posts yet. Tap Write one, or wait for the next.', { className: 'empty' }));
     $('feed').replaceChildren(...parts);
   }
   const failed = (error) => { if (error.status === 401) { close(); locked(); } else status(error.message); };
@@ -91,9 +94,14 @@ export function startPosts({ call, json, locked }) {
     try { const got = await json('posts', { kept, before: shown.at(-1)?.id }); if (mine === turn) { shown = [...shown, ...got.posts]; more = got.more; draw(); } } catch (error) { failed(error); }
     $('more').disabled = false;
   };
-  $('kept').onclick = () => { kept = !kept; $('kept').setAttribute('aria-pressed', String(kept)); shown = []; more = false; update(); };
   const order = async (body) => { try { await call('post', body); await update(); } catch (error) { failed(error); } };
   $('write-one').onclick = () => { $('write-one').disabled = true; order({ do: 'write' }); };
   $('pause').onclick = () => { if (info) order({ do: 'pause', on: !info.paused }); };
-  return { open() { live = true; status(); update(); }, close };
+  return {
+    open(saved) {
+      if (saved !== kept) { kept = saved; shown = []; more = false; info = undefined; drawn = undefined; $('feed').replaceChildren(); $('more').hidden = true; $('posts').scrollTop = 0; }
+      live = true; status(); update();
+    },
+    close,
+  };
 }
